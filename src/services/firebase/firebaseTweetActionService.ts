@@ -16,6 +16,7 @@ import { ITweetActionService } from '@interfaces/ITweetsActionService';
 import { Tweet } from '@models/post/tweet';
 import { UserRelations } from '@models/user/userRelations';
 import { ServiceFactory } from '@services/serviceFactory';
+import { getAuth } from 'firebase/auth';
 import { getDownloadURL, getStorage, ref as storageRef, uploadBytesResumable } from 'firebase/storage';
 
 
@@ -169,7 +170,11 @@ export class FirebaseTweetActionService implements ITweetActionService {
 
     async uploadMedia(file: File): Promise<{ success: boolean; downloadURL?: string; error?: string }> {
         const storage = getStorage();
-        const storagePath = `media/${file.name}`;
+        const userId = getAuth().currentUser?.uid;
+        if (!userId) {
+            return { success: false, error: 'You need to be signed in to upload a file.' };
+        }
+        const storagePath = `media/${userId}/${Date.now()}-${file.name}`;
         const imageRef = storageRef(storage, storagePath);
 
         try {

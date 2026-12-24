@@ -11,7 +11,7 @@ import {
     signOut,
     User as FirebaseUser,
 } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, limit, query, runTransaction, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, query, runTransaction, setDoc, where } from 'firebase/firestore';
 import { IAuthService } from '@interfaces/IAuthService';
 import { User } from '@models/user/user';
 import { ResponseType } from '@models/responseType';
@@ -36,7 +36,7 @@ export class firebaseAuthService implements IAuthService {
         try {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const userDetails = await this.createUserInFirestore(userCredential.user, {
-                username,
+                username: await this.freeUsername(username),
                 name,
                 lastname,
                 verified: Math.random() < 0.5,
@@ -115,6 +115,13 @@ export class firebaseAuthService implements IAuthService {
         } catch (error: any) {
             return { success: false, error: error.message };
         }
+    }
+
+    // Returns the name itself when nobody has it, otherwise the name with a short number.
+    private async freeUsername(username: string): Promise<string> {
+        const taken = await getDocs(query(collection(db, 'users'), where('username', '==', username), limit(1)));
+        if (taken.empty) return username;
+        return `${username}${Math.floor(1000 + Math.random() * 9000)}`;
     }
 
     private async generateAndStoreKeys(firebaseUser: FirebaseUser): Promise<string> {

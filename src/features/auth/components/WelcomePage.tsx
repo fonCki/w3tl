@@ -34,7 +34,6 @@ const WelcomePage = () => {
     }, [isAuthenticated, navigate]);
 
     const handleLoginOrSignUp = async (email:string, password:string) => {
-        console.log('Login/Signup:', email, password);
         const emailError = validateEmail(email)
         const passwordError = validatePassword(password);
         if (emailError || passwordError) {
@@ -45,7 +44,6 @@ const WelcomePage = () => {
         dispatch(setLoading(true));
         try {
             console.log('Logging in...');
-            console.log('Logging in', email, password);
             await login(email, password);
             navigate('/home');
         } catch (error) {

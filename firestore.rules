@@ -1,0 +1,88 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    // True when the update touches nothing but the listed fields.
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // True when a counter stays the same or moves by one.
+    function oneStep(field) {
+      return request.resource.data.get(field, 0) - resource.data.get(field, 0) <= 1
+        && request.resource.data.get(field, 0) - resource.data.get(field, 0) >= -1
+        && request.resource.data.get(field, 0) >= 0;
+    }
+
+    // True when two lists differ by the caller's own id at most.
+    function differsOnlyByMe(before, after) {
+      return after.toSet().difference(before.toSet()).hasOnly([request.auth.uid])
+        && before.toSet().difference(after.toSet()).hasOnly([request.auth.uid]);
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if (isOwner(userId) && request.resource.data.userId == resource.data.userId)
+        // Following or unfollowing somebody moves their follower counter.
+        || (signedIn() && onlyChanges(['followersCount']) && oneStep('followersCount'));
+      allow delete: if isOwner(userId);
+
+      match /privateData/{document} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /notifications/{notificationId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    match /userRelations/{userId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.userId == userId
+        && (isOwner(userId) || request.resource.data.followers.size() == 0);
+      allow update: if (isOwner(userId) && request.resource.data.userId == resource.data.userId)
+        // Following or unfollowing somebody adds or removes the caller in their list.
+        || (signedIn() && onlyChanges(['followers'])
+            && differsOnlyByMe(resource.data.followers, request.resource.data.followers));
+      allow delete: if isOwner(userId);
+    }
+
+    match /tweets/{tweetId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn() && (
+        (resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId)
+        // Likes and replies from other people move the counters.
+        || (onlyChanges(['likes', 'comments']) && oneStep('likes') && oneStep('comments'))
+      );
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      }
+    }
+
+    // Replies are also read across all posts (collection group query).
+    match /{path=**}/comments/{commentId} {
+      allow read: if signedIn();
+    }
+
+    match /userComments/{documentId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}

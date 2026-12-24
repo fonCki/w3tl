@@ -1,4 +1,5 @@
 import React from 'react';
+import { safeExternalUrl } from '@utils/validationUtils';
 import { User as UserDetailsType } from '@models/user/user';
 import { Icon } from 'semantic-ui-react';
 import { formatDistanceToNow } from 'date-fns';
@@ -44,7 +45,7 @@ const UserInfoDetails: React.FC<UserDetailsProps> = ({ user, isEditable }) => {
                     <div className="flex items-center space-x-2">
                         <span className="material-icons text-blue-400 text-base">link</span>
                         <p className="text-blue-400 hover:underline text-sm">
-                            <a href={user.website} target="_blank"
+                            <a href={safeExternalUrl(user.website)} target="_blank"
                                rel="noopener noreferrer">{user.website}</a>
                         </p>
                     </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { safeExternalUrl } from '@utils/validationUtils';
 import { Card, Image, Icon, CardContent, CardDescription } from 'semantic-ui-react';
 import { formatDistanceToNow } from 'date-fns';
 import { DEFAULT_BACKGROUND_IMAGE, getDefaultAvatarImage } from '@constants/constants'; // Adjust the import path as necessary
@@ -112,7 +113,7 @@ const UserSmallAdCard: React.FC<UserSmallAdCardProps> = ({
                                     <div className="flex items-center space-y-2 gap-2 overflow-hidden">
                                         <span className="material-icons text-blue-400 text-base">link</span>
                                         <p className="text-blue-400 hover:underline text-sm">
-                                            <a href={user.website} target="_blank"
+                                            <a href={safeExternalUrl(user.website)} target="_blank"
                                                rel="noopener noreferrer">{user.website}</a>
                                         </p>
                                     </div>

@@ -76,3 +76,22 @@ export const validatePassword = (password:string) => {
     if (password.length > 128) return ERROR_MESSAGES.passwordTooLong;
     return '';
 };
+
+/**
+ * Returns a link that is safe to put in an href: http(s) only.
+ * A value without a scheme is treated as https. Anything else gives undefined.
+ *
+ * @param {string} url - The address typed by a user.
+ * @returns {string | undefined} - The address to link to, or undefined.
+ */
+export const safeExternalUrl = (url?: string): string | undefined => {
+    const value = (url || '').trim();
+    if (!value) return undefined;
+    const candidate = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
+    try {
+        const parsed = new URL(candidate);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : undefined;
+    } catch {
+        return undefined;
+    }
+};

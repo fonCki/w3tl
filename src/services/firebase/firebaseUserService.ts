@@ -37,6 +37,13 @@ export class firebaseUserService implements IUserService {
             getDocs(q).then(querySnapshot => {
                 resolve(!querySnapshot.empty);
             }).catch(err => {
+                // The user list is only readable after signing in, so the check
+                // cannot run on the sign-up form. The name is checked again when
+                // the account is created.
+                if (err?.code === 'permission-denied') {
+                    resolve(false);
+                    return;
+                }
                 reject(err);
             });
         });

@@ -37,7 +37,7 @@ const AppRoutes = () => {
             {routes.map((route, index) => (
                 <Route key={index} path={route.path} element={
                     route.protected ?
-                        <Layout><ProtectedRoute><route.component /></ProtectedRoute></Layout> :
+                        <ProtectedRoute><Layout><route.component /></Layout></ProtectedRoute> :
                         <route.component />
                 } />
             ))}

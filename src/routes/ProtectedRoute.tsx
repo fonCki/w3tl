@@ -22,7 +22,13 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
     const isLoading = useSelector((state: RootState) => state.auth.isLoading);
 
-    if (!isLoading && !isAuthenticated) {
+    // Nothing behind this route may load until the session is known:
+    // the database refuses every read from a signed-out visitor.
+    if (isLoading) {
+        return null;
+    }
+
+    if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
     }
 
